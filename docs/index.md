@@ -24,10 +24,10 @@ A test harness measures how OpenShift Data Foundation stores 100 cloned VMs as t
 
 ## Pages in reading order
 
-1. [Compare linked clones on VMware, ODF and IBM Cloud storage](clone-comparison.html): how each platform makes a clone and what it costs in storage.
-2. [Map VMware vSAN concepts to ODF storage on OpenShift](odf-storage-concepts.html): ODF terms for readers who know vSAN.
-3. [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.html): where the data of a cloned VM sits in a 3-node cluster.
-4. [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.html): what the compression chart shows and what the three savings layers contribute.
+1. [Compare linked clones on VMware, ODF and IBM Cloud storage](clone-comparison.md): how each platform makes a clone and what it costs in storage.
+2. [Map VMware vSAN concepts to ODF storage on OpenShift](odf-storage-concepts.md): ODF terms for readers who know vSAN.
+3. [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.md): where the data of a cloned VM sits in a 3-node cluster.
+4. [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.md): what the compression chart shows and what the three savings layers contribute.
 
 ## Example report
 

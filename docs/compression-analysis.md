@@ -129,7 +129,7 @@ In real workloads that write more of each virtual disk, thin provisioning saving
 
 ## Next steps
 
-Run `06-generate-report.sh` on your own results to produce the same chart. To see where the stored data sits, read [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.html).
+Run `06-generate-report.sh` on your own results to produce the same chart. To see where the stored data sits, read [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.md).
 
 ## Where these come from
 

@@ -181,7 +181,7 @@ If you need CoW clone efficiency on IBM Cloud, you have two options:
 
 ## Next steps
 
-Read [Map VMware vSAN concepts to ODF storage on OpenShift](odf-storage-concepts.html) for the ODF terms behind these clones. To check clone type on your own cluster, use the `cdi.kubevirt.io/cloneType` annotation shown in the ODF section.
+Read [Map VMware vSAN concepts to ODF storage on OpenShift](odf-storage-concepts.md) for the ODF terms behind these clones. To check clone type on your own cluster, use the `cdi.kubevirt.io/cloneType` annotation shown in the ODF section.
 
 ## Where these come from
 
