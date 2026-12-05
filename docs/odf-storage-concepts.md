@@ -28,7 +28,7 @@ Top to bottom: cluster, policy, datastore, disk group, virtual disk.
 
 If you manage VMware vSAN, you think in terms of disk groups, storage policies, FTT/FTM settings, and fault domains. OpenShift Data Foundation (ODF) — Red Hat's software-defined storage built on Ceph — solves the same problems with different primitives. Most concepts map to an ODF equivalent, but the boundaries between them sit in different places.
 
-This document maps vSAN concepts to their ODF equivalents so you can reason about capacity planning, data protection, and performance without starting from scratch. It complements the [clone mechanics comparison](clone-comparison.html), which covers how VM disk cloning works across platforms.
+This document maps vSAN concepts to their ODF equivalents so you can reason about capacity planning, data protection, and performance without starting from scratch. It complements the [clone mechanics comparison](clone-comparison.md), which covers how VM disk cloning works across platforms.
 
 ## The Big Picture: vSAN vs ODF Architecture
 
@@ -366,7 +366,7 @@ The 4 MB RADOS object size is what makes Ceph's CoW cloning efficient: when a cl
 
 ## Next steps
 
-Read [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.html) to see these pools and placement groups on a real cluster.
+Read [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.md) to see these pools and placement groups on a real cluster.
 
 ## Where these come from
 

@@ -289,7 +289,7 @@ This pattern is not unique to Ceph or ODF. VMware linked clones exhibit the same
 
 ## Next steps
 
-To reproduce the output, run `show-node-distribution.sh` and `show-vm-placement.sh` from the repository against your cluster. To see how compression changes the stored size, read [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.html).
+To reproduce the output, run `show-node-distribution.sh` and `show-vm-placement.sh` from the repository against your cluster. To see how compression changes the stored size, read [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.md).
 
 ## Where these come from
 
