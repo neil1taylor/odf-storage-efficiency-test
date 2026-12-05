@@ -1,11 +1,31 @@
 ---
 layout: default
-title: Linked Clones Across Platforms
+title: Compare linked clones on VMware, ODF and IBM Cloud storage
 ---
 
-# Linked Clones Across Platforms: VMware, ODF, and IBM Cloud
+# Compare linked clones on VMware, ODF and IBM Cloud storage
 
-## Introduction
+Linked clones share unchanged data with a template. This page compares how VMware, ODF with Ceph RBD and IBM Cloud storage create clones and their storage cost.
+
+![A golden image PVC on ODF feeds clones through an RBD snapshot, while a VPC source volume feeds full-copy restored volumes through a volume snapshot](images/clone-comparison.drawio.svg)
+
+[Download the diagram](images/clone-comparison.drawio.svg) (SVG with the editable draw.io source embedded). On the left, each ODF clone is a child of one read-only RBD snapshot. On the right, each VPC restore copies the whole snapshot.
+
+Read each side from the top: source, snapshot, then clones or restored volumes.
+
+## Terms used in this page
+
+- **CoW**: copy-on-write. A copy that shares data with its source and stores a block of its own only when that block is changed.
+- **Linked clone**: a VMware clone that starts from a snapshot of a parent VM and keeps changes in a delta disk.
+- **ODF**: OpenShift Data Foundation. Red Hat's storage for OpenShift, built on Ceph.
+- **RBD**: RADOS Block Device. The Ceph block volume that backs a VM disk on ODF.
+- **CDI**: Containerized Data Importer. The OpenShift Virtualization component that creates and clones VM disks.
+- **CSI**: Container Storage Interface. The Kubernetes interface that storage drivers implement.
+- **FlashCopy**: the point-in-time copy feature of IBM FlashSystem, Storwize and SAN Volume Controller arrays.
+
+
+
+## Why linked clones matter
 
 When deploying many virtual machines from a single template — whether for VDI desktops, dev/test environments, or training labs — every VM needs its own disk. A naive approach copies the entire template disk for each clone. For a 20 GB template and 100 clones, that means 2 TB of storage consumed, even though every clone starts as an identical copy of the same data.
 
@@ -32,13 +52,13 @@ Over time, as the clone modifies more data, its delta disk grows. But blocks tha
 
 - **Near-instant creation.** Creating a linked clone only requires creating a new delta disk file, not copying gigabytes of data. Clones typically appear in seconds.
 - **Storage proportional to drift.** Total storage consumed scales with how much each clone changes, not the size of the original disk.
-- **Efficient at scale.** 100 linked clones of a 20 GB template might consume 25 GB total if drift is minimal, rather than 2 TB.
+- **Efficient at scale.** 100 linked clones of a 20 GB template consume about 25 GB in total if drift is minimal, rather than 2 TB.
 
 ### Trade-offs
 
 - **I/O overhead.** Reading a block may require walking the snapshot chain to find the most recent version. Long chains (snapshots of snapshots) amplify this overhead.
 - **Parent dependency.** Linked clones cannot exist without their parent snapshot. Deleting or corrupting the parent breaks every clone derived from it.
-- **Chain management.** VMware recommends limiting snapshot chain depth. Very long chains degrade performance and complicate management.
+- **Chain management.** Long snapshot chains degrade performance and complicate management, so chain depth is a limit to track.
 
 ## The ODF / Ceph RBD Equivalent
 
@@ -132,7 +152,7 @@ If you run this test harness on **IBM Cloud VPC storage**, expect to see roughly
 
 If you need CoW clone efficiency on IBM Cloud, you have two options:
 
-1. **Deploy ODF on IBM Cloud.** ROKS clusters support the ODF add-on, which provisions a Ceph cluster on top of VPC Block Storage. Once ODF is running, you get Ceph RBD CoW clones, the same mechanism described in the ODF section above.
+1. **Deploy ODF on IBM Cloud.** ROKS clusters support the ODF add-on, which provisions a Ceph cluster on top of VPC Block Storage. Once ODF is running, you get Ceph RBD CoW clones, the same mechanism described in the ODF section.
 2. **Use IBM FlashSystem on-premises.** If your infrastructure includes on-prem IBM storage arrays, FlashCopy provides space-efficient clones natively.
 
 ## Comparison Table
@@ -147,7 +167,7 @@ If you need CoW clone efficiency on IBM Cloud, you have two options:
 | **Space efficiency at scale** | High — shared base, per-clone drift only | High — shared base, per-clone drift only | None — each clone is a full copy | High — shared base, per-clone drift only |
 | **Where available** | VMware vSphere | Any ODF/Ceph deployment (on-prem, cloud) | IBM Cloud VPC only | IBM FlashSystem, Storwize, SVC (on-prem only) |
 
-## Key Takeaways
+## Key takeaways
 
 - **Not all "clones" are equal.** The word "clone" can mean a space-efficient CoW copy or a full block-for-block duplicate depending on the storage platform. The difference matters enormously at scale.
 
@@ -158,3 +178,14 @@ If you need CoW clone efficiency on IBM Cloud, you have two options:
 - **This test harness validates real behavior.** Rather than trusting documentation or assumptions, the scripts in this repository measure actual storage consumption before and after cloning, and after simulated drift. If your storage does not deliver CoW clones, the numbers will show it.
 
 - **Platform choice determines efficiency.** VMware linked clones, ODF/Ceph RBD CoW clones, and IBM FlashCopy all deliver genuine space efficiency. IBM Cloud VPC storage does not. Choose your storage backend accordingly when space-efficient VM fleets are a requirement.
+
+## Next steps
+
+Read [Map VMware vSAN concepts to ODF storage on OpenShift](odf-storage-concepts.html) for the ODF terms behind these clones. To check clone type on your own cluster, use the `cdi.kubevirt.io/cloneType` annotation shown in the ODF section.
+
+## Where these come from
+
+- [Ceph: RBD snapshots and layering](https://docs.ceph.com/en/latest/rbd/rbd-snapshot/)
+- [CDI: cloning a DataVolume](https://github.com/kubevirt/containerized-data-importer/blob/main/doc/clone-datavolume.md)
+- [IBM Cloud: About VPC snapshots](https://cloud.ibm.com/docs/vpc?topic=vpc-snapshots-vpc-about)
+- [IBM Cloud: Bare Metal Server FAQ](https://cloud.ibm.com/docs/vpc?topic=vpc-bare-metal-server-faq)

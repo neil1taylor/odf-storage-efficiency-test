@@ -1,0 +1,68 @@
+{
+ "width": 1056,
+ "height": 792,
+ "title": "Three layers that reduce stored data in the clone test",
+ "frames": [
+  {
+   "id": "pool",
+   "type": "cloud",
+   "label": "Ceph pool in the ODF cluster",
+   "x": 40,
+   "y": 170,
+   "w": 980,
+   "h": 330
+  }
+ ],
+ "nodes": [
+  {
+   "id": "prov",
+   "icon": "KubeVirtVM",
+   "label": "101 virtual disks\n2,020 GB provisioned",
+   "x": 80,
+   "y": 270
+  },
+  {
+   "id": "thin",
+   "icon": "ODFVolume",
+   "label": "1. Thin provisioning\nunwritten blocks use\nno storage",
+   "x": 300,
+   "y": 270
+  },
+  {
+   "id": "cow",
+   "icon": "Snapshot",
+   "label": "2. CoW cloning\nclones share one\n5.7 GB base",
+   "x": 540,
+   "y": 270
+  },
+  {
+   "id": "comp",
+   "icon": "CephOSD",
+   "label": "3. BlueStore compression\nsaves 10.76 GB",
+   "x": 780,
+   "y": 270
+  }
+ ],
+ "edges": [
+  {
+   "from": "prov",
+   "to": "thin"
+  },
+  {
+   "from": "thin",
+   "to": "cow"
+  },
+  {
+   "from": "cow",
+   "to": "comp"
+  }
+ ],
+ "legend": [
+  "25% drift level, 5 GB written per clone:",
+  "Thin provisioning saves about 1,496 GB",
+  "CoW cloning saves about 474 GB",
+  "Compression saves 10.76 GB",
+  "The pool stored 524 GB in total"
+ ],
+ "legend_width": 440
+}

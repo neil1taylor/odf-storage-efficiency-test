@@ -1,0 +1,68 @@
+{
+ "width": 1056,
+ "height": 792,
+ "title": "The test harness: golden image, clones, drift, report",
+ "frames": [
+  {
+   "id": "oc",
+   "type": "cloud",
+   "label": "OpenShift cluster with ODF and OpenShift Virtualization",
+   "x": 30,
+   "y": 150,
+   "w": 760,
+   "h": 360
+  }
+ ],
+ "nodes": [
+  {
+   "id": "gold",
+   "icon": "Image",
+   "label": "1. Golden image VM\n(02 script)",
+   "x": 70,
+   "y": 270
+  },
+  {
+   "id": "clones",
+   "icon": "ODFVolume",
+   "label": "2. 100 CDI clones\n(04 script)",
+   "x": 290,
+   "y": 270
+  },
+  {
+   "id": "drift",
+   "icon": "Code",
+   "label": "3. Drift writes\n(05 script)",
+   "x": 510,
+   "y": 270
+  },
+  {
+   "id": "rep",
+   "icon": "Browser",
+   "label": "4. Efficiency report\n(06 script)",
+   "x": 850,
+   "y": 270
+  }
+ ],
+ "edges": [
+  {
+   "from": "gold",
+   "to": "clones"
+  },
+  {
+   "from": "clones",
+   "to": "drift"
+  },
+  {
+   "from": "drift",
+   "to": "rep",
+   "exit": "right",
+   "entry": "left"
+  }
+ ],
+ "legend": [
+  "Arrows: run order",
+  "The 03 script takes measurements after each stage",
+  "Results are written to results/summary.csv"
+ ],
+ "legend_width": 440
+}

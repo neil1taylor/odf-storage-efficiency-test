@@ -1,0 +1,98 @@
+{
+ "width": 1056,
+ "height": 792,
+ "title": "How ODF spreads one VM disk over three nodes",
+ "frames": [
+  {
+   "id": "cl",
+   "type": "cloud",
+   "label": "OpenShift cluster with ODF: 3 nodes, 24 OSDs",
+   "x": 230,
+   "y": 130,
+   "w": 790,
+   "h": 500
+  }
+ ],
+ "nodes": [
+  {
+   "id": "vm",
+   "icon": "KubeVirtVM",
+   "label": "VM\n20 GiB disk",
+   "x": 50,
+   "y": 330
+  },
+  {
+   "id": "img",
+   "icon": "ODFVolume",
+   "label": "RBD image\n(the PVC)",
+   "x": 270,
+   "y": 330
+  },
+  {
+   "id": "pool",
+   "icon": "CephPool",
+   "label": "Ceph pool\nplacement groups",
+   "x": 490,
+   "y": 330
+  },
+  {
+   "id": "n1",
+   "icon": "OpenShiftWorker",
+   "label": "Node 1\n8 OSDs",
+   "x": 800,
+   "y": 170
+  },
+  {
+   "id": "n2",
+   "icon": "OpenShiftWorker",
+   "label": "Node 2\n8 OSDs",
+   "x": 800,
+   "y": 330
+  },
+  {
+   "id": "n3",
+   "icon": "OpenShiftWorker",
+   "label": "Node 3\n8 OSDs",
+   "x": 800,
+   "y": 490
+  }
+ ],
+ "edges": [
+  {
+   "from": "vm",
+   "to": "img"
+  },
+  {
+   "from": "img",
+   "to": "pool",
+   "label": "4 MiB objects"
+  },
+  {
+   "from": "pool",
+   "to": "n1",
+   "label": "replicas",
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "pool",
+   "to": "n2",
+   "label": "",
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "pool",
+   "to": "n3",
+   "label": "",
+   "exit": "right",
+   "entry": "left"
+  }
+ ],
+ "legend": [
+  "The image is cut into 4 MiB objects",
+  "CRUSH places each object's replicas on different hosts",
+  "No node holds the whole disk"
+ ],
+ "legend_width": 520
+}

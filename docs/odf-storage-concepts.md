@@ -1,13 +1,32 @@
 ---
 layout: default
-title: ODF Storage Concepts for vSAN Administrators
+title: Map VMware vSAN concepts to ODF storage on OpenShift
 ---
 
-# ODF Storage Concepts for vSAN Administrators
+# Map VMware vSAN concepts to ODF storage on OpenShift
+
+ODF, built on Ceph, does the same jobs as vSAN with different parts. This page maps disk groups, storage policies and fault domains to OSDs, pools and CRUSH.
+
+![Five vSAN parts shown beside the ODF parts that do the same job](images/odf-storage-concepts.drawio.svg)
+
+[Download the diagram](images/odf-storage-concepts.drawio.svg) (SVG with the editable draw.io source embedded). Each row pairs a vSAN part with its closest ODF equivalent. This is an approximate mapping for orientation.
+
+Top to bottom: cluster, policy, datastore, disk group, virtual disk.
+
+## Terms used in this page
+
+- **OSD**: Object Storage Daemon. The Ceph process that stores data on one disk.
+- **Pool**: a Ceph logical group of storage with its own protection and compression settings.
+- **StorageClass**: the Kubernetes object that selects a pool and driver for new volumes.
+- **CRUSH**: the Ceph algorithm that decides which OSDs hold each placement group.
+- **Erasure coding (EC)**: protection that splits data into k data chunks and m parity chunks.
+- **FTT/FTM**: vSAN Failures To Tolerate and Failure Tolerance Method.
+
+
 
 ## Introduction
 
-If you manage VMware vSAN, you think in terms of disk groups, storage policies, FTT/FTM settings, and fault domains. OpenShift Data Foundation (ODF) — Red Hat's software-defined storage built on Ceph — solves the same problems with different primitives. The concepts map more closely than you might expect, but the boundaries between them sit in different places.
+If you manage VMware vSAN, you think in terms of disk groups, storage policies, FTT/FTM settings, and fault domains. OpenShift Data Foundation (ODF) — Red Hat's software-defined storage built on Ceph — solves the same problems with different primitives. Most concepts map to an ODF equivalent, but the boundaries between them sit in different places.
 
 This document maps vSAN concepts to their ODF equivalents so you can reason about capacity planning, data protection, and performance without starting from scratch. It complements the [clone mechanics comparison](clone-comparison.html), which covers how VM disk cloning works across platforms.
 
@@ -56,7 +75,7 @@ A **Ceph pool** is a logical partition of the cluster. Each pool has its own:
 
 - Replication or erasure coding profile (data protection)
 - Compression setting (on or off, aggressive or passive)
-- Placement group count (internal sharding — see below)
+- Placement group count (internal sharding, described in the Placement Groups section)
 - CRUSH rule (failure domain — host, rack, zone)
 
 This is where ODF differs most from vSAN. A vSAN storage policy specifies FTT, FTM (RAID-1/5/6), dedup, and compression — and you assign that policy per-VM or per-VMDK. In ODF, these settings belong to the **pool**, not the individual volume. All PVCs backed by a given pool share the same protection and compression behavior.
@@ -245,7 +264,7 @@ Erasure coding (EC) splits each object into **k data chunks** and **m coding (pa
 | **4+2** | 4 data + 2 coding | 2 failures | 1.5x | FTT=2, RAID-6 (conceptually; vSAN uses 4+2) |
 | **2+2** | 2 data + 2 coding | 2 failures | 2x | — (no direct vSAN equivalent) |
 
-**Trade-offs vs replication:**
+Trade-offs against replication:
 
 - EC is more space-efficient for the same failure tolerance (1.5x vs 2x for tolerating one failure).
 - EC has higher CPU overhead — every write requires computing parity, and every degraded read requires reconstruction.
@@ -301,27 +320,27 @@ This is conceptually similar to how vSAN breaks VMDKs into **components** (up to
 
 The 4 MB RADOS object size is what makes Ceph's CoW cloning efficient: when a clone VM writes to one part of a 20 GB disk, only the affected 4 MB objects are duplicated, not the entire disk. This is the foundation of the storage efficiency measured by the test harness in this repository.
 
-## Recommendations
+## Design trade-offs
 
-### VM Disk Storage (RBD)
+### VM disk storage (RBD)
 
-- **Use 2 or 3 replicas for production VM disks.** 3 replicas provide the highest resilience (tolerates 2 failures); 2 replicas offer a good balance if capacity is constrained and you can tolerate a brief vulnerability window during single-failure rebuild.
-- **Avoid erasure coding for primary VM disks.** The small-random-I/O penalty from EC parity calculation degrades interactive VM performance. Reserve EC for bulk data, backups, and media storage where sequential I/O dominates.
+- **Replica count.** Three replicas tolerate two failures. Two replicas use less capacity and leave a window of vulnerability during the rebuild after a single failure.
+- **Erasure coding.** Erasure coding adds a small-random-I/O penalty from parity calculation, which affects interactive VM performance. Its sequential I/O profile suits bulk data, backups and media.
 
-### StorageClass Strategy
+### StorageClass strategy
 
-- **Create separate StorageClasses for different workload profiles.** For example: `odf-rbd-replicated-3` for production VMs, `odf-rbd-replicated-2` for dev/test, `odf-rbd-ec-2-1` for archive volumes. This mirrors the vSAN practice of defining multiple storage policies.
-- **Name StorageClasses descriptively.** Include the protection level in the name so users can make informed choices without inspecting pool configuration.
+- **One StorageClass per workload profile.** For example, `odf-rbd-replicated-3` for production VMs, `odf-rbd-replicated-2` for dev/test and `odf-rbd-ec-2-1` for archive volumes. This mirrors defining several vSAN storage policies.
+- **Descriptive names.** A name that includes the protection level lets users see the protection without inspecting the pool.
 
-### Failure Domains
+### Failure domains
 
-- **Ensure CRUSH rules spread replicas across hosts** (at minimum). In larger deployments with multiple racks, use rack-level failure domains. This is equivalent to configuring vSAN fault domains.
-- **Match CRUSH failure domains to your physical topology.** If all nodes are in one rack, host-level domains are your maximum. Do not configure rack-level domains unless you actually have multiple racks with independent power and networking.
+- **CRUSH rules spread replicas across hosts** at minimum. With several racks, a rack-level failure domain spreads them across racks. This is the equivalent of vSAN fault domains.
+- **Failure domains follow the physical topology.** If all nodes sit in one rack, the host level is the highest domain that gives real protection. A rack-level domain needs several racks with independent power and networking.
 
 ### Compression
 
-- **Enable inline compression.** ODF supports BlueStore compression (aggressive or passive mode). The CPU cost on modern hardware is minimal, and the capacity savings are significant — especially for VM images that contain large amounts of empty space or compressible data (OS binaries, logs, text files).
-- **Use aggressive mode** for general-purpose workloads. It compresses all data regardless of heuristics. Passive mode only compresses data that Ceph's heuristics suggest will compress well, which can miss opportunities.
+- **Inline compression.** ODF supports BlueStore compression in aggressive and passive mode. [Ceph's documentation](https://docs.ceph.com/en/latest/rados/configuration/bluestore-config-ref/) describes both.
+- **Aggressive mode** compresses all data unless the client hints that it is incompressible. Passive mode compresses only data that the client hints is compressible, so it skips data that aggressive mode would compress.
 
 ## Concept Mapping Reference
 
@@ -344,3 +363,14 @@ The 4 MB RADOS object size is what makes Ceph's CoW cloning efficient: when a cl
 | Deduplication | — | Ceph does not offer inline dedup; rely on CoW cloning and compression instead |
 | Encryption (vSAN data-at-rest) | ODF cluster-wide or per-pool encryption | Both support AES-256; ODF encryption is managed via the StorageCluster CR |
 | vSAN Health / Performance | Ceph Dashboard / `ceph status` | Monitoring and diagnostics for the storage cluster |
+
+## Next steps
+
+Read [Trace how ODF distributes a cloned VM disk across nodes](storage-distribution.html) to see these pools and placement groups on a real cluster.
+
+## Where these come from
+
+- [Ceph: erasure coding](https://docs.ceph.com/en/latest/rados/operations/erasure-code/)
+- [Ceph: CRUSH maps](https://docs.ceph.com/en/latest/rados/operations/crush-map/)
+- [Ceph: placement groups](https://docs.ceph.com/en/latest/rados/operations/placement-groups/)
+- [Ceph: BlueStore configuration](https://docs.ceph.com/en/latest/rados/configuration/bluestore-config-ref/)
