@@ -1,0 +1,145 @@
+{
+ "width": 1056,
+ "height": 792,
+ "title": "vSAN parts and the ODF parts that do the same job",
+ "frames": [
+  {
+   "id": "vs",
+   "type": "cloud",
+   "label": "VMware vSAN",
+   "x": 40,
+   "y": 130,
+   "w": 380,
+   "h": 620
+  },
+  {
+   "id": "odf",
+   "type": "cloud",
+   "label": "ODF with Ceph on OpenShift",
+   "x": 636,
+   "y": 130,
+   "w": 380,
+   "h": 620
+  }
+ ],
+ "nodes": [
+  {
+   "id": "v1",
+   "icon": "VMwareVSAN",
+   "label": "vSAN cluster",
+   "x": 170,
+   "y": 180
+  },
+  {
+   "id": "v2",
+   "icon": "VMwareVM",
+   "label": "VM storage policy",
+   "x": 170,
+   "y": 300
+  },
+  {
+   "id": "v3",
+   "icon": "VMwareDatastore",
+   "label": "vSAN datastore",
+   "x": 170,
+   "y": 420
+  },
+  {
+   "id": "v4",
+   "icon": "VMwareESXi",
+   "label": "Disk group",
+   "x": 170,
+   "y": 540
+  },
+  {
+   "id": "v5",
+   "icon": "VMwareVM",
+   "label": "VMDK",
+   "x": 170,
+   "y": 660
+  },
+  {
+   "id": "o1",
+   "icon": "ODFCluster",
+   "label": "StorageCluster",
+   "x": 766,
+   "y": 180
+  },
+  {
+   "id": "o2",
+   "icon": "ODFStorageClass",
+   "label": "StorageClass",
+   "x": 766,
+   "y": 300
+  },
+  {
+   "id": "o3",
+   "icon": "CephPool",
+   "label": "Ceph pool",
+   "x": 766,
+   "y": 420
+  },
+  {
+   "id": "o4",
+   "icon": "CephOSD",
+   "label": "OSD per disk",
+   "x": 766,
+   "y": 540
+  },
+  {
+   "id": "o5",
+   "icon": "ODFVolume",
+   "label": "RBD image (PVC)",
+   "x": 766,
+   "y": 660
+  }
+ ],
+ "edges": [
+  {
+   "from": "v1",
+   "to": "o1",
+   "label": "maps to",
+   "arrow": "both",
+   "dashed": true,
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "v2",
+   "to": "o2",
+   "arrow": "both",
+   "dashed": true,
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "v3",
+   "to": "o3",
+   "arrow": "both",
+   "dashed": true,
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "v4",
+   "to": "o4",
+   "arrow": "both",
+   "dashed": true,
+   "exit": "right",
+   "entry": "left"
+  },
+  {
+   "from": "v5",
+   "to": "o5",
+   "arrow": "both",
+   "dashed": true,
+   "exit": "right",
+   "entry": "left"
+  }
+ ],
+ "legend": [
+  "Each row is one concept and its closest equivalent",
+  "The mapping is approximate; page tables list the differences"
+ ],
+ "legend_width": 440
+}

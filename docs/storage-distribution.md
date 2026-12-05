@@ -1,17 +1,36 @@
 ---
 layout: default
-title: Understanding Storage Distribution
+title: Trace how ODF distributes a cloned VM disk across nodes
 ---
 
-# Understanding Storage Distribution
+# Trace how ODF distributes a cloned VM disk across nodes
 
-## Introduction
+ODF splits a VM disk into 4 MiB objects spread over every node and disk. This page traces that layout in a 3-node cluster with 100 cloned VMs.
+
+![A VM disk is an RBD image cut into 4 MiB objects that a Ceph pool places as replicas on three nodes](images/storage-distribution.drawio.svg)
+
+[Download the diagram](images/storage-distribution.drawio.svg) (SVG with the editable draw.io source embedded). The pool places the replicas of each object on different nodes.
+
+The three worker nodes hold 8 OSDs each.
+
+## Terms used in this page
+
+- **OSD**: Object Storage Daemon. The Ceph process that stores data on one physical disk.
+- **RBD image**: the Ceph block volume behind a PVC. A VM sees it as a disk.
+- **RADOS object**: the unit Ceph stores, 4 MiB by default for RBD.
+- **Placement group (PG)**: a bucket of objects that Ceph places and replicates together.
+- **CRUSH**: the Ceph algorithm that maps placement groups to OSDs without a central lookup.
+- **CoW**: copy-on-write. A clone shares the parent's data until it writes.
+
+
+
+## What this page shows
 
 When you create a VM on OpenShift Virtualization with ODF, the experience is simple: you define a DataVolume, the VM boots, and the disk "just works." But between "I created a VM" and "where does the data actually live?" there is an invisible layer of distributed storage doing something fundamentally different from what traditional VM platforms do.
 
 On VMware, a VM's disk is a VMDK file sitting on a single datastore, hosted by a specific storage array or disk group. You can point to it. On ODF, the same 20 GiB disk is split into thousands of small objects, spread across every node in the cluster, with multiple replicas on different hardware. No single node holds the complete disk. No single disk failure loses any data.
 
-This document walks through real output from a 3-node, 24-OSD cluster to show exactly what that distribution looks like — first at the cluster level, then traced through a single VM's disk.
+This page walks through real output from a 3-node, 24-OSD cluster to show what that distribution looks like — first at the cluster level, then traced through a single VM's disk.
 
 ## Cluster-Wide View
 
@@ -262,8 +281,18 @@ This pattern is not unique to Ceph or ODF. VMware linked clones exhibit the same
 
 - **No single point of failure.** Every object is replicated across multiple nodes. A node failure does not cause data loss — Ceph serves reads from surviving replicas and automatically re-replicates to restore the desired replica count.
 
-- **CoW clones share data.** A cloned VM starts by pointing to the golden image's data. Only blocks the clone writes to consume additional storage. In the example above, a 20 GiB disk uses only 5.20 GiB (26%) of actual storage — the other 74% is shared with the parent at zero cost.
+- **CoW clones share data.** A cloned VM starts by pointing to the golden image's data. Only blocks the clone writes to consume additional storage. In the traced example, a 20 GiB disk uses only 5.20 GiB (26%) of actual storage — the other 74% is shared with the parent at zero cost.
 
 - **This is different from VMware's storage model.** On VMware, a VM's VMDK sits on a single datastore backed by a specific storage device. On ODF, data is automatically spread and replicated across the cluster. There is no single-datastore bottleneck, and storage capacity scales by adding nodes rather than expanding individual arrays.
 
-- **Balance is automatic.** Ceph's CRUSH algorithm distributes data without manual intervention. The cluster in this example shows a 0.1 percentage-point spread across three nodes — nearly perfect balance with no tuning required.
+- **Balance is automatic.** Ceph's CRUSH algorithm distributes data without manual intervention. The traced cluster shows a 0.1 percentage-point spread across three nodes — nearly perfect balance with no tuning required.
+
+## Next steps
+
+To reproduce the output, run `show-node-distribution.sh` and `show-vm-placement.sh` from the repository against your cluster. To see how compression changes the stored size, read [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.html).
+
+## Where these come from
+
+- [Ceph: placement groups](https://docs.ceph.com/en/latest/rados/operations/placement-groups/)
+- [Ceph: CRUSH maps](https://docs.ceph.com/en/latest/rados/operations/crush-map/)
+- [Ceph: RBD snapshots and layering](https://docs.ceph.com/en/latest/rbd/rbd-snapshot/)

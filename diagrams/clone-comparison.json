@@ -1,0 +1,172 @@
+{
+ "width": 1056,
+ "height": 792,
+ "title": "Clone behaviour on ODF and on VPC Block Storage",
+ "frames": [
+  {
+   "id": "odf",
+   "type": "cloud",
+   "label": "OpenShift Data Foundation (Ceph RBD)",
+   "x": 30,
+   "y": 150,
+   "w": 500,
+   "h": 470
+  },
+  {
+   "id": "vpc",
+   "type": "vpc",
+   "label": "IBM Cloud VPC Block Storage",
+   "x": 560,
+   "y": 150,
+   "w": 470,
+   "h": 470
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g",
+   "icon": "ODFVolume",
+   "label": "Golden image PVC\n20 GB disk",
+   "x": 230,
+   "y": 210
+  },
+  {
+   "id": "snap",
+   "icon": "Snapshot",
+   "label": "RBD snapshot\nread-only base",
+   "x": 230,
+   "y": 340
+  },
+  {
+   "id": "c1",
+   "icon": "ODFVolume",
+   "label": "Clone 1\nshared base",
+   "x": 110,
+   "y": 500
+  },
+  {
+   "id": "c3",
+   "icon": "ODFVolume",
+   "label": "Clone 2\nshared base",
+   "x": 350,
+   "y": 500
+  },
+  {
+   "id": "s",
+   "icon": "BlockVolume",
+   "label": "Source volume\n20 GB",
+   "x": 760,
+   "y": 210
+  },
+  {
+   "id": "ss",
+   "icon": "Snapshot",
+   "label": "Volume snapshot",
+   "x": 760,
+   "y": 340
+  },
+  {
+   "id": "r1",
+   "icon": "BlockVolume",
+   "label": "Restored 1\nfull copy",
+   "x": 640,
+   "y": 500
+  },
+  {
+   "id": "r3",
+   "icon": "BlockVolume",
+   "label": "Restored 2\nfull copy",
+   "x": 880,
+   "y": 500
+  }
+ ],
+ "edges": [
+  {
+   "from": "g",
+   "to": "snap",
+   "exit": "right",
+   "entry": "right",
+   "waypoints": [
+    [
+     330,
+     234
+    ],
+    [
+     330,
+     364
+    ]
+   ]
+  },
+  {
+   "from": "snap",
+   "to": "c1",
+   "label": "CoW child",
+   "exit": "left",
+   "entry": "top",
+   "waypoints": [
+    [
+     134,
+     364
+    ]
+   ]
+  },
+  {
+   "from": "snap",
+   "to": "c3",
+   "exit": "right",
+   "entry": "top",
+   "waypoints": [
+    [
+     374,
+     364
+    ]
+   ]
+  },
+  {
+   "from": "s",
+   "to": "ss",
+   "exit": "right",
+   "entry": "right",
+   "waypoints": [
+    [
+     860,
+     234
+    ],
+    [
+     860,
+     364
+    ]
+   ]
+  },
+  {
+   "from": "ss",
+   "to": "r1",
+   "exit": "left",
+   "entry": "top",
+   "waypoints": [
+    [
+     664,
+     364
+    ]
+   ]
+  },
+  {
+   "from": "ss",
+   "to": "r3",
+   "exit": "right",
+   "entry": "top",
+   "waypoints": [
+    [
+     904,
+     364
+    ]
+   ]
+  }
+ ],
+ "legend": [
+  "Left: each clone stores only the blocks it changes",
+  "Right: each restored volume holds every block of the source",
+  "Two clones shown; the test makes 100"
+ ],
+ "legend_width": 520
+}
