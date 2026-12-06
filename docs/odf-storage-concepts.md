@@ -80,7 +80,7 @@ A **Ceph pool** is a logical partition of the cluster. Each pool has its own:
 
 This is where ODF differs most from vSAN. A vSAN storage policy specifies FTT, FTM (RAID-1/5/6), dedup, and compression — and you assign that policy per-VM or per-VMDK. In ODF, these settings belong to the **pool**, not the individual volume. All PVCs backed by a given pool share the same protection and compression behavior.
 
-The test harness in this repository uses pool `nrt-2` (configured in `00-config.sh`).
+The test harness in the [odf-storage-efficiency-test repository](https://github.com/neil1taylor/odf-storage-efficiency-test) uses pool `nrt-2` (configured in `00-config.sh`).
 
 **vSAN parallel:** A Ceph pool is like a vSAN storage policy that is permanently "applied" to a section of the datastore. You pick which section to use by choosing the matching StorageClass.
 
@@ -249,10 +249,10 @@ Ceph replication writes complete copies of every object to multiple OSDs on diff
 | Replicas | Failure Tolerance | Raw Overhead | vSAN Equivalent | Notes |
 |---|---|---|---|---|
 | **1** | None | 1x | — | No redundancy. A single disk failure means data loss. Only appropriate for scratch or ephemeral data. |
-| **2** | 1 OSD or node failure | 2x | FTT=1 with RAID-1 | Common default in ODF. Tolerates one failure; the cluster can reconstruct data from the surviving copy during rebuild. |
-| **3** | 2 simultaneous failures | 3x | FTT=2 with RAID-1 | Higher durability at higher cost. Required when the cluster must survive overlapping failures (a second failure occurring before the first rebuild completes). |
+| **2** | 1 OSD or node failure | 2x | FTT=1 with RAID-1 | Not the ODF default. Red Hat's ODF documentation supports 2-way replication only for an additional pool you create, not for the default pool. Tolerates one failure; the cluster reconstructs data from the surviving copy during rebuild. |
+| **3** | 2 simultaneous failures | 3x | FTT=2 with RAID-1 | The ODF default: Ceph keeps three copies of application data ([Red Hat: Scaling storage](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/4.21/html-single/scaling_storage/scaling_storage) plans usable capacity as one third of raw). Higher durability at higher cost. Needed when the cluster must survive overlapping failures (a second failure occurring before the first rebuild completes). |
 
-The test harness cluster uses 2 replicas (reported in the `01-setup.sh` environment summary).
+The pool `nrt-2` that the test harness uses is a custom pool with 2 replicas, which `01-setup.sh` reports in its environment summary. A default ODF pool has 3 replicas, so capacity figures from this harness are not those of a default ODF cluster.
 
 ### Erasure Coding (vSAN RAID-5 / RAID-6)
 
@@ -318,7 +318,7 @@ Underneath every RBD image (VM disk), Ceph breaks the data into fixed-size **RAD
 
 This is conceptually similar to how vSAN breaks VMDKs into **components** (up to 255 GB each, further divided into 1 MB witness and data blocks) distributed across hosts. The idea is the same — decompose a large virtual disk into smaller pieces that can be independently placed and protected — but the granularity differs.
 
-The 4 MB RADOS object size is what makes Ceph's CoW cloning efficient: when a clone VM writes to one part of a 20 GB disk, only the affected 4 MB objects are duplicated, not the entire disk. This is the foundation of the storage efficiency measured by the test harness in this repository.
+The 4 MB RADOS object size is what makes Ceph's CoW cloning efficient: when a clone VM writes to one part of a 20 GB disk, only the affected 4 MB objects are duplicated, not the entire disk. This is the foundation of the storage efficiency measured by the test harness in the [odf-storage-efficiency-test repository](https://github.com/neil1taylor/odf-storage-efficiency-test).
 
 ## Design trade-offs
 

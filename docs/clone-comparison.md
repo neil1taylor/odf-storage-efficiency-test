@@ -175,7 +175,7 @@ If you need CoW clone efficiency on IBM Cloud, you have two options:
 
 - **Verify your clone type.** In OpenShift Virtualization with ODF, always check the `cdi.kubevirt.io/cloneType` annotation. A value of `csi-clone` confirms CoW efficiency; `copy` means you are getting full copies with no space savings.
 
-- **This test harness validates real behavior.** Rather than trusting documentation or assumptions, the scripts in this repository measure actual storage consumption before and after cloning, and after simulated drift. If your storage does not deliver CoW clones, the numbers will show it.
+- **This test harness validates real behavior.** Rather than trusting documentation or assumptions, the scripts in the [odf-storage-efficiency-test repository](https://github.com/neil1taylor/odf-storage-efficiency-test) measure actual storage consumption before and after cloning, and after simulated drift. If your storage does not deliver CoW clones, the numbers will show it.
 
 - **Platform choice determines efficiency.** VMware linked clones, ODF/Ceph RBD CoW clones, and IBM FlashCopy all deliver genuine space efficiency. IBM Cloud VPC storage does not. Choose your storage backend accordingly when space-efficient VM fleets are a requirement.
 
