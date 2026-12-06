@@ -49,7 +49,7 @@ The `show-node-distribution.sh` script provides a top-down view of how storage i
 
 This is the highest-level view: three nodes, each contributing 23.29 TiB of raw capacity via eight OSDs (Object Storage Daemons — the Ceph processes that own physical disks). Usage is nearly identical across all three nodes — 271 to 289 GiB each — because Ceph's CRUSH algorithm distributes data by design, not by accident.
 
-The total cluster holds ~70 TiB of raw capacity with 836 GiB used (1.2%). Even with 100 cloned VMs and their golden image, usage is minimal because CoW clones share data with the parent.
+The total cluster holds ~70 TiB of raw capacity with 836 GiB used (1.2%). Even with 100 cloned VMs and their golden image, usage is low because CoW clones share data with the parent. The figure counts all replicas, so with 2 replicas it is twice the stored data.
 
 ### Per-OSD Breakdown
 
@@ -162,7 +162,7 @@ Four layers of abstraction connect the VM to physical storage:
 3. **PV** — the PersistentVolume, bound to the PVC by the CSI driver.
 4. **RBD Image** — the actual Ceph block device image in the `nrt-2` pool.
 
-The disk is 20 GiB in size but only consumes 5.20 GiB (26%) of actual storage. The remaining 74% is shared with the golden image parent via copy-on-write — it exists as pointers, not as duplicated data.
+The disk is 20 GiB in size. The `rbd du` figure for this clone, 5.20 GiB (26%), is the data unique to this clone: blocks it wrote itself, which the traced run produced during the drift phase. The other 74% was not written by this clone, so it is read from the golden image parent through copy-on-write and is not stored again.
 
 Ceph splits this 20 GiB disk into **5,120 objects** of 4 MiB each. Each object is an independent unit that can be placed on any OSD in the cluster.
 
@@ -281,7 +281,7 @@ This pattern is not unique to Ceph or ODF. VMware linked clones exhibit the same
 
 - **No single point of failure.** Every object is replicated across multiple nodes. A node failure does not cause data loss — Ceph serves reads from surviving replicas and automatically re-replicates to restore the desired replica count.
 
-- **CoW clones share data.** A cloned VM starts by pointing to the golden image's data. Only blocks the clone writes to consume additional storage. In the traced example, a 20 GiB disk uses only 5.20 GiB (26%) of actual storage — the other 74% is shared with the parent at zero cost.
+- **CoW clones share data.** A cloned VM starts by pointing to the golden image's data. Only blocks the clone writes to consume additional storage. In the traced example, 5.20 GiB (26%) of a 20 GiB disk is unique to the clone; the other 74% is shared with the parent and stored once.
 
 - **This is different from VMware's storage model.** On VMware, a VM's VMDK sits on a single datastore backed by a specific storage device. On ODF, data is automatically spread and replicated across the cluster. There is no single-datastore bottleneck, and storage capacity scales by adding nodes rather than expanding individual arrays.
 
@@ -289,7 +289,7 @@ This pattern is not unique to Ceph or ODF. VMware linked clones exhibit the same
 
 ## Next steps
 
-To reproduce the output, run `show-node-distribution.sh` and `show-vm-placement.sh` from the repository against your cluster. To see how compression changes the stored size, read [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.md).
+To reproduce the output, clone the [odf-storage-efficiency-test repository](https://github.com/neil1taylor/odf-storage-efficiency-test) (`git clone https://github.com/neil1taylor/odf-storage-efficiency-test.git`) and run `show-node-distribution.sh` and `show-vm-placement.sh` from it against your cluster. To see how compression changes the stored size, read [Analyse Ceph compression in the ODF clone efficiency test](compression-analysis.md).
 
 ## Where these come from
 
